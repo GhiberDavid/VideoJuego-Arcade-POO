@@ -1,0 +1,219 @@
+package cubos.controlador;
+
+import cubos.modelo.EstadoAplicacion;
+import cubos.modelo.EstadoAplicacion.Pantalla;
+import cubos.modelo.Juego;
+import cubos.vista.Accion;
+import cubos.vista.Boton;
+import cubos.vista.PanelJuego;
+
+import java.awt.Point;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import javax.swing.Timer;
+
+/**
+ * Traduce teclado y ratón en cambios del modelo y marca el ritmo del juego.
+ * Todo corre en el hilo de Swing, así que no hay problemas de concurrencia.
+ */
+public class ControladorJuego {
+    private static final double PASO = 1.0 / 60;
+
+    private final EstadoAplicacion estado;
+    private final PanelJuego panel;
+    private final Timer reloj;
+    private long ultimoInstante;
+    private double acumulado;
+    private boolean izquierda;
+    private boolean derecha;
+
+    public ControladorJuego(EstadoAplicacion estado, PanelJuego panel) {
+        this.estado = estado;
+        this.panel = panel;
+        this.reloj = new Timer(15, e -> ciclo());
+        conectarTeclado();
+        conectarRaton();
+    }
+
+    public void iniciar() {
+        ultimoInstante = System.nanoTime();
+        reloj.start();
+    }
+
+    private void ciclo() {
+        long ahora = System.nanoTime();
+        // Se limita el salto para que un tirón del sistema no teletransporte los cubos.
+        acumulado += Math.min(0.1, (ahora - ultimoInstante) / 1e9);
+        ultimoInstante = ahora;
+        while (acumulado >= PASO) {
+            avanzar(PASO);
+            acumulado -= PASO;
+        }
+        panel.repaint();
+    }
+
+    private void avanzar(double dt) {
+        Pantalla pantalla = estado.getPantalla();
+        if (pantalla != Pantalla.PAUSA) {
+            panel.avanzarAnimacion(dt);
+            panel.getEfectos().actualizar(dt);
+        }
+        if (pantalla != Pantalla.JUGANDO) {
+            return;
+        }
+        Juego juego = estado.getJuego();
+        juego.getNave().setDireccion((derecha ? 1 : 0) - (izquierda ? 1 : 0));
+        juego.actualizar(dt);
+        panel.getEfectos().procesar(juego.extraerEventos());
+        if (juego.getFase() == Juego.Fase.TERMINADO) {
+            estado.terminarPartida();
+        }
+    }
+
+    private void ejecutar(Accion accion) {
+        switch (accion) {
+            case JUGAR:
+                panel.getEfectos().limpiar();
+                estado.nuevaPartida();
+                break;
+            case PUNTAJES:
+                estado.irA(Pantalla.PUNTAJES);
+                break;
+            case AYUDA:
+                estado.irA(Pantalla.AYUDA);
+                break;
+            case MENU:
+                panel.getEfectos().limpiar();
+                estado.irA(Pantalla.MENU);
+                break;
+            case CONTINUAR:
+                estado.irA(Pantalla.JUGANDO);
+                break;
+            case GUARDAR:
+                estado.guardarPuntaje();
+                break;
+            case SALIR:
+                System.exit(0);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void pausar() {
+        if (estado.getPantalla() == Pantalla.JUGANDO
+                && estado.getJuego().getFase() != Juego.Fase.TERMINADO) {
+            estado.irA(Pantalla.PAUSA);
+        }
+    }
+
+    private void conectarTeclado() {
+        panel.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                teclaPresionada(e.getKeyCode());
+            }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                int tecla = e.getKeyCode();
+                if (tecla == KeyEvent.VK_LEFT || tecla == KeyEvent.VK_A) izquierda = false;
+                if (tecla == KeyEvent.VK_RIGHT || tecla == KeyEvent.VK_D) derecha = false;
+            }
+
+            @Override
+            public void keyTyped(KeyEvent e) {
+                if (estado.getPantalla() == Pantalla.FIN) {
+                    estado.escribir(e.getKeyChar());
+                }
+            }
+        });
+        panel.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                // Si la ventana pierde el foco, no llega el "soltar tecla".
+                izquierda = false;
+                derecha = false;
+                pausar();
+            }
+        });
+    }
+
+    private void teclaPresionada(int tecla) {
+        if (tecla == KeyEvent.VK_LEFT || tecla == KeyEvent.VK_A) izquierda = true;
+        if (tecla == KeyEvent.VK_RIGHT || tecla == KeyEvent.VK_D) derecha = true;
+
+        boolean enter = tecla == KeyEvent.VK_ENTER;
+        boolean escape = tecla == KeyEvent.VK_ESCAPE;
+        switch (estado.getPantalla()) {
+            case MENU:
+                if (enter) ejecutar(Accion.JUGAR);
+                else if (tecla == KeyEvent.VK_T) ejecutar(Accion.PUNTAJES);
+                else if (tecla == KeyEvent.VK_H) ejecutar(Accion.AYUDA);
+                else if (escape) ejecutar(Accion.SALIR);
+                break;
+            case AYUDA:
+            case PUNTAJES:
+                if (escape || enter) ejecutar(Accion.MENU);
+                break;
+            case JUGANDO:
+                if (escape || tecla == KeyEvent.VK_P) pausar();
+                break;
+            case PAUSA:
+                if (escape || tecla == KeyEvent.VK_P) ejecutar(Accion.CONTINUAR);
+                else if (tecla == KeyEvent.VK_M) ejecutar(Accion.MENU);
+                break;
+            case FIN:
+                if (estado.isPendienteDeGuardar()) {
+                    if (enter) ejecutar(Accion.GUARDAR);
+                    else if (tecla == KeyEvent.VK_BACK_SPACE) estado.borrar();
+                } else {
+                    if (enter) ejecutar(Accion.JUGAR);
+                    else if (escape) ejecutar(Accion.MENU);
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void conectarRaton() {
+        MouseAdapter raton = new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                panel.requestFocusInWindow();
+                Point punto = panel.aMundo(e.getPoint());
+                for (Boton boton : panel.botones()) {
+                    if (boton.getZona().contains(punto)) {
+                        ejecutar(boton.getAccion());
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                mover(e);
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                mover(e);
+            }
+
+            private void mover(MouseEvent e) {
+                Point punto = panel.aMundo(e.getPoint());
+                panel.setCursor(punto);
+                if (estado.getPantalla() == Pantalla.JUGANDO) {
+                    estado.getJuego().getNave().setObjetivoX(punto.x);
+                }
+            }
+        };
+        panel.addMouseListener(raton);
+        panel.addMouseMotionListener(raton);
+    }
+}
