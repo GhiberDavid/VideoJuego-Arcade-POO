@@ -2,10 +2,12 @@ package cubos.controlador;
 
 import cubos.modelo.EstadoAplicacion;
 import cubos.modelo.EstadoAplicacion.Pantalla;
+import cubos.modelo.Evento;
 import cubos.modelo.Juego;
 import cubos.vista.Accion;
 import cubos.vista.Boton;
 import cubos.vista.PanelJuego;
+import cubos.vista.Sonidos;
 
 import java.awt.Point;
 import java.awt.event.FocusAdapter;
@@ -14,6 +16,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
 import javax.swing.Timer;
 
 /**
@@ -27,6 +30,7 @@ public class ControladorJuego {
 
     private final EstadoAplicacion estado;
     private final PanelJuego panel;
+    private final Sonidos sonidos;
     private final Timer reloj;
     private long ultimoInstante;
     private double acumulado;
@@ -36,9 +40,10 @@ public class ControladorJuego {
     private boolean arriba;
     private boolean abajo;
 
-    public ControladorJuego(EstadoAplicacion estado, PanelJuego panel) {
+    public ControladorJuego(EstadoAplicacion estado, PanelJuego panel, Sonidos sonidos) {
         this.estado = estado;
         this.panel = panel;
+        this.sonidos = sonidos;
         this.reloj = new Timer(15, e -> ciclo());
         conectarTeclado();
         conectarRaton();
@@ -63,6 +68,7 @@ public class ControladorJuego {
 
     private void avanzar(double dt) {
         Pantalla pantalla = estado.getPantalla();
+        sonidos.actualizar(pantalla, dt);
         if (pantalla != Pantalla.PAUSA) {
             panel.avanzarAnimacion(dt);
             panel.getEfectos().actualizar(dt);
@@ -74,7 +80,9 @@ public class ControladorJuego {
         juego.getNave().setDireccion((derecha ? 1 : 0) - (izquierda ? 1 : 0),
                 (abajo ? 1 : 0) - (arriba ? 1 : 0));
         juego.actualizar(dt);
-        panel.getEfectos().procesar(juego.extraerEventos());
+        List<Evento> eventos = juego.extraerEventos();
+        panel.getEfectos().procesar(eventos);
+        sonidos.procesar(eventos);
         tiempoEnMejora = juego.getFase() == Juego.Fase.ELIGIENDO_MEJORA ? tiempoEnMejora + dt : 0;
         if (juego.getFase() == Juego.Fase.TERMINADO) {
             estado.terminarPartida();
@@ -175,6 +183,10 @@ public class ControladorJuego {
     }
 
     private void teclaPresionada(int tecla) {
+        // La N activa o quita el sonido en cualquier pantalla, salvo mientras se escribe el nombre.
+        if (tecla == KeyEvent.VK_N && !estado.isPendienteDeGuardar()) {
+            sonidos.alternarSilencio();
+        }
         if (tecla == KeyEvent.VK_LEFT || tecla == KeyEvent.VK_A) izquierda = true;
         if (tecla == KeyEvent.VK_RIGHT || tecla == KeyEvent.VK_D) derecha = true;
         if (tecla == KeyEvent.VK_UP || tecla == KeyEvent.VK_W) arriba = true;

@@ -1,10 +1,12 @@
 package cubos.vista;
 
+import cubos.modelo.Config;
 import cubos.modelo.Evento;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,8 +110,11 @@ public class Efectos {
         }
         for (Texto t : textos) {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alfa(t.vida * 2)));
-            Pincel.textoCentrado(g, t.contenido, (int) Math.max(70, Math.min(410, t.x)),
-                    (int) t.y, 24, Color.WHITE);
+            // Se acerca al centro lo justo para que el texto nunca se corte en los bordes.
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+            double mitad = g.getFontMetrics().stringWidth(t.contenido) / 2.0 + 8;
+            double x = Math.max(mitad, Math.min(Config.ANCHO - mitad, t.x));
+            Pincel.textoCentrado(g, t.contenido, (int) x, (int) t.y, 24, Color.WHITE);
         }
         g.setComposite(original);
     }

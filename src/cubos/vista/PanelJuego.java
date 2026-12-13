@@ -31,13 +31,15 @@ public class PanelJuego extends JPanel {
     private static final Color AMARILLO = new Color(255, 215, 90);
 
     private final EstadoAplicacion estado;
+    private final Sonidos sonidos;
     private final Efectos efectos = new Efectos();
     private final int[][] estrellas = new int[90][3];
     private double reloj;
     private Point cursor = new Point(-1, -1);
 
-    public PanelJuego(EstadoAplicacion estado) {
+    public PanelJuego(EstadoAplicacion estado, Sonidos sonidos) {
         this.estado = estado;
+        this.sonidos = sonidos;
         setPreferredSize(new Dimension(Config.ANCHO, Config.ALTO));
         setBackground(Color.BLACK);
         setFocusable(true);
@@ -164,6 +166,7 @@ public class PanelJuego extends JPanel {
                 dibujarPartida(g);
                 velo(g);
                 Pincel.textoCentrado(g, "PAUSA", 240, 300, 46, Color.WHITE);
+                dibujarEstadoSonido(g, 530);
                 break;
             case FIN:
                 dibujarPartida(g);
@@ -215,6 +218,18 @@ public class PanelJuego extends JPanel {
         Pincel.textoCentrado(g, "DE CUBOS", 240, 235, 52, Color.WHITE);
         Pincel.textoCentrado(g, "Que ninguno cruce tu línea", 240, 285, 17, GRIS);
         dibujarNave(g, 240, 690);
+        dibujarEstadoSonido(g, 775);
+    }
+
+    /** Recuerda la tecla para activar o quitar el sonido. */
+    private void dibujarEstadoSonido(Graphics2D g, int y) {
+        String texto;
+        if (!sonidos.estaDisponible()) {
+            texto = "Sonido no disponible en este equipo";
+        } else {
+            texto = "Sonido: " + (sonidos.estaSilenciado() ? "apagado" : "activado") + "  (N)";
+        }
+        Pincel.textoCentrado(g, texto, 240, y, 14, GRIS);
     }
 
     private void dibujarAyuda(Graphics2D g) {
@@ -240,11 +255,12 @@ public class PanelJuego extends JPanel {
                 "grandes y muy resistentes que no se rompen",
                 "si chocas con ellos.",
                 "",
-                "P o Esc: pausa. En pausa, M termina la",
-                "partida y puedes guardar tu puntaje."
+                "P o Esc: pausa.   N: activar/quitar sonido.",
+                "En pausa, M termina la partida y puedes",
+                "guardar tu puntaje."
         };
         for (int i = 0; i < lineas.length; i++) {
-            Pincel.texto(g, lineas[i], 40, 118 + i * 26, 16, Color.WHITE);
+            Pincel.texto(g, lineas[i], 40, 114 + i * 25, 16, Color.WHITE);
         }
     }
 

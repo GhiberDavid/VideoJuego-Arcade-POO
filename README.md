@@ -6,7 +6,7 @@ Juego arcade en Java con interfaz gráfica (Swing), hecho para la materia **Prog
 
 ## Descripción
 
-Controlas una nave que se mueve libremente por toda la pantalla y dispara sin parar hacia arriba. Cada oleada empieza con una tanda de cubos que cae desde arriba, y después siguen llegando más en grupos, en posiciones al azar. Cada cubo baja despacio, se desliza hacia un lado y rebota en los bordes y contra los otros cubos. Cada cubo muestra un número: la cantidad de disparos que necesita para destruirse, y ese número baja con cada impacto.
+Controlas una nave que se mueve libremente por toda la pantalla y dispara sin parar hacia arriba. Cada oleada empieza con una tanda de cubos que cae desde arriba, y después siguen llegando más en grupos, en posiciones al azar. Cada cubo baja, se desliza hacia un lado y rebota en los bordes y contra los otros cubos. Cada cubo muestra un número: la cantidad de disparos que necesita para destruirse, y ese número baja con cada impacto.
 
 Pierdes una vida si:
 
@@ -33,6 +33,15 @@ Cada 5 oleadas aparecen **mini jefes** (uno en la oleada 5, dos en la 10, tres e
 
 Las mejoras duran hasta que termina la partida. Los niveles actuales se ven abajo a la izquierda. No se ofrecen mejoras que ya están al máximo ni que no servirían (por ejemplo, Escudo si ya tienes uno). El objetivo es llegar lo más lejos posible y entrar en la tabla de los 10 mejores puntajes.
 
+### Sonido
+
+- **Música de fondo** en bucle: suena fuerte en el menú y baja de volumen sola al empezar a jugar, para quedar de fondo.
+- **Impacto:** un "blip" corto cada vez que una bala golpea un cubo.
+- **Destrucción:** un "pop" caricaturesco cuando un cubo se rompe.
+- La tecla **N** activa o quita todo el sonido en cualquier momento (menos mientras escribes tu nombre).
+
+Si el equipo no tiene salida de audio, el juego funciona igual, en silencio.
+
 El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; los gráficos y el nombre son propios.
 
 ## Cómo jugar
@@ -43,6 +52,7 @@ El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; 
 | Disparar | Automático |
 | Elegir mejora | Clic, o teclas 1, 2, 3 |
 | Pausar / continuar | P o Esc |
+| Activar / quitar sonido | N |
 | Terminar la partida (en pausa) | M — el puntaje se puede guardar igual |
 | Menú: jugar | Enter |
 | Menú: ver puntajes | T |
@@ -54,16 +64,16 @@ Todos los botones también se pueden pulsar con el ratón. Si la ventana pierde 
 ### Puntos
 
 - Cada cubo destruido da **10 puntos por cada disparo que aguantaba** (un cubo de 5 da 50).
-- Al destruir cubos seguidos sube el **combo** (se ve bajo el puntaje): x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si pierdes una vida.
+- Al destruir cubos seguidos sube el **combo** (se ve bajo el puntaje): x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si recibes un golpe (aunque lo bloquee el escudo).
 - Una **oleada perfecta** (no recibiste ningún golpe en ella, ni siquiera uno que bloqueó el escudo) da un bono de 100 × número de oleada.
 
 ### Tabla de puntajes
 
-Al terminar la partida, ya sea porque perdiste todas las vidas o porque elegiste **Terminar partida** en la pausa, si tu puntaje está entre los 10 mejores, escribes tu nombre (hasta 12 letras o números) y pulsas Enter. La tabla se guarda en el archivo binario `puntajes.dat`, que se crea en la carpeta desde donde se ejecuta el juego.
+Al terminar la partida, ya sea porque perdiste todas las vidas o porque elegiste **Terminar partida** en la pausa, si tu puntaje está entre los 10 mejores, escribes tu nombre (hasta 12 letras o números) y pulsas Enter; si lo dejas vacío se guarda como "Jugador". La tabla se guarda en el archivo binario `puntajes.dat`, que se crea en la carpeta desde donde se ejecuta el juego (en IntelliJ, la carpeta del proyecto). Si cierras la ventana a mitad de partida, ese puntaje no se guarda: usa **Terminar partida** desde la pausa.
 
 ## Requisitos
 
-- JDK 8 o superior (probado con JDK 17 y 21).
+- JDK 8 o superior (el código no usa nada más nuevo que Java 8).
 - No usa librerías externas.
 
 ## Compilar y ejecutar
@@ -76,7 +86,7 @@ Al terminar la partida, ya sea porque perdiste todas las vidas o porque elegiste
 
 ### Desde la terminal
 
-Desde la carpeta raíz del proyecto (sirve igual en Windows, Linux y macOS):
+Desde la carpeta raíz del proyecto (sirve igual en Windows, Linux y macOS). Hay que ejecutarlo desde esa carpeta para que encuentre los sonidos de `recursos/sonidos`:
 
 ```
 javac -encoding UTF-8 -d out -sourcepath src src/Main.java
@@ -90,13 +100,16 @@ java -cp out Main
 Después de compilar:
 
 ```
-jar cfe LluviaDeCubos.jar Main -C out .
+jar cfe LluviaDeCubos.jar Main -C out . -C recursos .
 java -jar LluviaDeCubos.jar
 ```
+
+El `-C recursos .` mete los sonidos dentro del `.jar`, así que funciona desde cualquier carpeta.
 
 ## Estructura del proyecto (MVC)
 
 ```
+recursos/sonidos/                 Música y efectos en WAV (Java los reproduce sin librerías)
 src/
 ├── Main.java                     Punto de entrada: crea modelo, vista y controlador
 └── cubos/
@@ -122,6 +135,7 @@ src/
     │   ├── VentanaJuego.java     JFrame que se ajusta al tamaño de la pantalla
     │   ├── PanelJuego.java       JPanel que dibuja cada pantalla
     │   ├── Efectos.java          Partículas, textos flotantes y temblor
+    │   ├── Sonidos.java          Música de fondo y efectos de sonido
     │   ├── Boton.java / Accion.java   Botones clicables y su acción
     │   └── Pincel.java           Ayudas para dibujar texto
     └── controlador/
@@ -129,7 +143,7 @@ src/
 ```
 
 - El **modelo** solo contiene datos y reglas, así que se puede probar sin abrir ninguna ventana.
-- La **vista** solo lee el modelo para dibujarlo; nunca lo modifica.
+- La **vista** solo lee el modelo para dibujarlo y hacerlo sonar; nunca lo modifica. El sonido responde a los mismos eventos del modelo (impacto, cubo destruido) que las partículas.
 - El **controlador** recibe el teclado y el ratón, cambia el modelo y le pide a la vista que se redibuje.
 
 Conceptos de POO que se usan: herencia y clase abstracta (`Entidad`, y `MiniJefe` que hereda de `Cubo`), polimorfismo (`actualizar()`, `sobreviveAlChoque()`), interfaz (`RepositorioPuntajes`), encapsulamiento (atributos privados con getters), `Comparable` y enumeraciones.
@@ -149,3 +163,8 @@ Se escribe con `DataOutputStream`:
 | fecha (milisegundos) | `long` |
 
 Primero se escribe un archivo temporal y luego se reemplaza el original, para que la tabla no quede dañada si el programa se cierra a mitad del guardado. Si el archivo está dañado o no es una tabla válida, el juego arranca con la tabla vacía en vez de cerrarse.
+
+## Créditos
+
+- Música: *Synthwave Arcade Retro Nights*, de Alex Morgan (Pixabay), convertida a WAV mono y recortada para que el bucle no tenga silencio.
+- Efectos de sonido: generados por código (síntesis de ondas), propios del proyecto.

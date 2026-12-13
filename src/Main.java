@@ -3,6 +3,7 @@ import cubos.modelo.EstadoAplicacion;
 import cubos.modelo.puntajes.RepositorioBinario;
 import cubos.modelo.puntajes.TablaPuntajes;
 import cubos.vista.PanelJuego;
+import cubos.vista.Sonidos;
 import cubos.vista.VentanaJuego;
 
 import java.io.File;
@@ -14,8 +15,9 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             TablaPuntajes tabla = new TablaPuntajes(new RepositorioBinario(new File("puntajes.dat")));
             EstadoAplicacion estado = new EstadoAplicacion(tabla);
-            PanelJuego panel = new PanelJuego(estado);
-            ControladorJuego controlador = new ControladorJuego(estado, panel);
+            Sonidos sonidos = new Sonidos();
+            PanelJuego panel = new PanelJuego(estado, sonidos);
+            ControladorJuego controlador = new ControladorJuego(estado, panel, sonidos);
             VentanaJuego ventana = new VentanaJuego(panel);
             ventana.mostrar();
             controlador.iniciar();
