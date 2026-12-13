@@ -198,27 +198,28 @@ public class PanelJuego extends JPanel {
     private void dibujarAyuda(Graphics2D g) {
         Pincel.textoCentrado(g, "Cómo jugar", 240, 80, 36, CIAN);
         String[] lineas = {
-                "Mueve la nave con el ratón o con ← → / A D.",
+                "Mueve la nave en cualquier dirección con el",
+                "ratón, con las flechas o con W A S D.",
                 "La nave dispara sola, sin parar.",
                 "",
                 "El número de cada cubo indica cuántos",
                 "disparos necesita para destruirse.",
                 "",
-                "Los cubos bajan poco a poco. Si uno cruza",
-                "la línea roja, pierdes una vida.",
-                "Tienes " + Config.VIDAS_INICIALES + " vidas.",
+                "Los cubos aparecen arriba, bajan despacio y",
+                "se deslizan de lado. Pierdes una vida si:",
+                "  - un cubo cruza la línea roja, o",
+                "  - tu nave choca con un cubo.",
+                "Tras un golpe, la nave parpadea y es",
+                "invencible un momento. Tienes " + Config.VIDAS_INICIALES + " vidas.",
                 "",
-                "Al destruir todos los cubos pasas a la",
-                "siguiente oleada: más cubos, más resistentes",
-                "y más rápidos.",
-                "",
-                "Destruye cubos seguidos para subir el",
-                "multiplicador de puntos (hasta x5).",
+                "Cada oleada trae más cubos, más resistentes",
+                "y más inquietos. Destruye cubos seguidos para",
+                "subir el multiplicador de puntos (hasta x5).",
                 "",
                 "P o Esc: pausa."
         };
         for (int i = 0; i < lineas.length; i++) {
-            Pincel.texto(g, lineas[i], 40, 140 + i * 29, 16, Color.WHITE);
+            Pincel.texto(g, lineas[i], 40, 130 + i * 28, 16, Color.WHITE);
         }
     }
 
@@ -274,7 +275,11 @@ public class PanelJuego extends JPanel {
             dibujarCubo(mundo, c);
         }
         Nave nave = juego.getNave();
-        dibujarNave(mundo, (int) nave.getX(), (int) nave.getY());
+        // Mientras es invencible, la nave parpadea.
+        boolean parpadeo = nave.esInvencible() && ((int) (nave.getTiempoInvencible() * 10)) % 2 == 0;
+        if (!parpadeo) {
+            dibujarNave(mundo, (int) nave.getX(), (int) nave.getY());
+        }
         efectos.dibujar(mundo);
         mundo.dispose();
         dibujarMarcador(g, juego);
@@ -282,7 +287,7 @@ public class PanelJuego extends JPanel {
 
     private void dibujarMarcador(Graphics2D g, Juego juego) {
         g.setColor(new Color(0, 0, 0, 150));
-        g.fillRect(0, 0, Config.ANCHO, 46);
+        g.fillRect(0, 0, Config.ANCHO, Config.ALTO_MARCADOR);
         Pincel.texto(g, "Puntos " + juego.getPuntos(), 12, 29, 17, AMARILLO);
         Pincel.textoCentrado(g, "Oleada " + juego.getOleada(), 240, 22, 16, Color.WHITE);
         Pincel.textoCentrado(g, "Restante " + juego.getPorcentajeRestante() + "%", 240, 39, 13, GRIS);

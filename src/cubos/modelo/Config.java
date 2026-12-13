@@ -5,11 +5,14 @@ public final class Config {
     public static final int ANCHO = 480;
     public static final int ALTO = 800;
 
-    public static final int COLUMNAS = 7;
-    public static final double CELDA = 64;
-    public static final double LADO_CUBO = 56;
-    public static final double MARGEN = (ANCHO - COLUMNAS * CELDA) / 2.0;
+    /** Alto de la barra de información de arriba. */
+    public static final int ALTO_MARCADOR = 46;
 
+    public static final double LADO_CUBO = 56;
+    /** Espacio mínimo que se deja entre dos cubos. */
+    public static final double SEPARACION_CUBOS = 6;
+
+    /** Posición inicial de la nave. */
     public static final double Y_NAVE = 735;
     /** Si un cubo cruza esta línea, el jugador pierde una vida. */
     public static final double LINEA_DEFENSA = 690;

@@ -6,50 +6,54 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Construye la formación de cubos de cada oleada, cada vez más difícil. */
+/**
+ * Prepara los cubos de cada oleada. Los cubos no se ponen en fila: el juego los va
+ * soltando uno a uno desde arriba, en posiciones al azar.
+ */
 public class GeneradorOleadas {
-    private static final double PROBABILIDAD_HUECO = 0.28;
-
     private final Random azar;
 
     public GeneradorOleadas(Random azar) {
         this.azar = azar;
     }
 
-    public static double velocidad(int oleada) {
+    /** Cantidad de cubos de la oleada. */
+    public static int cantidad(int oleada) {
+        return Math.min(40, 6 + 3 * oleada);
+    }
+
+    /** Segundos entre la aparición de un cubo y el siguiente. */
+    public static double intervalo(int oleada) {
+        return Math.max(0.6, 2.2 - 0.15 * oleada);
+    }
+
+    /** Velocidad media de bajada. */
+    public static double velocidadBajada(int oleada) {
         return Math.min(32, 14 + 1.5 * oleada);
+    }
+
+    /** Velocidad lateral máxima: casi nada al principio, más en oleadas altas. */
+    public static double deriva(int oleada) {
+        return Math.min(45, 4 + 4 * oleada);
     }
 
     public static int vidaBase(int oleada) {
         return 2 + oleada;
     }
 
-    public static int filas(int oleada) {
-        return Math.min(8, 2 + (oleada + 1) / 2);
-    }
-
+    /** Lista de cubos listos para soltar, todos justo encima de la pantalla. */
     public List<Cubo> generar(int oleada) {
         List<Cubo> cubos = new ArrayList<>();
-        double velocidad = velocidad(oleada);
-        int vidaBase = vidaBase(oleada);
-        int filas = filas(oleada);
-        double yPrimeraFila = 190;
-
-        for (int fila = 0; fila < filas; fila++) {
-            double y = yPrimeraFila - fila * Config.CELDA;
-            int enFila = 0;
-            for (int col = 0; col < Config.COLUMNAS; col++) {
-                boolean ultimaColumna = col == Config.COLUMNAS - 1;
-                // Dejamos huecos al azar, pero ninguna fila puede quedar vacía.
-                if (azar.nextDouble() < PROBABILIDAD_HUECO && !(ultimaColumna && enFila == 0)) {
-                    continue;
-                }
-                double x = Config.MARGEN + Config.CELDA * col + Config.CELDA / 2;
-                int vida = Math.max(1, (int) Math.round(vidaBase * (0.5 + azar.nextDouble())));
-                cubos.add(new Cubo(x, y, vida, velocidad));
-                enFila++;
-            }
+        for (int i = 0; i < cantidad(oleada); i++) {
+            int vida = Math.max(1, (int) Math.round(vidaBase(oleada) * (0.5 + azar.nextDouble())));
+            double vx = (azar.nextDouble() * 2 - 1) * deriva(oleada);
+            double vy = velocidadBajada(oleada) * (0.8 + 0.4 * azar.nextDouble());
+            cubos.add(new Cubo(xAlAzar(), Config.ALTO_MARCADOR - Config.LADO_CUBO / 2, vida, vx, vy));
         }
         return cubos;
+    }
+
+    public double xAlAzar() {
+        return Config.LADO_CUBO / 2 + azar.nextDouble() * (Config.ANCHO - Config.LADO_CUBO);
     }
 }

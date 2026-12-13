@@ -6,11 +6,16 @@ Juego arcade en Java con interfaz gráfica (Swing), hecho para la materia **Prog
 
 ## Descripción
 
-Controlas una nave en la parte de abajo de la pantalla que dispara sin parar. Desde arriba baja una formación de cubos y cada cubo muestra un número: es la cantidad de disparos que necesita para destruirse. Ese número baja con cada impacto.
+Controlas una nave que se mueve libremente por toda la pantalla y dispara sin parar hacia arriba. Desde arriba van apareciendo cubos, uno a uno y en posiciones al azar. Cada cubo baja despacio, se desliza hacia un lado y rebota en los bordes y contra los otros cubos. Cada cubo muestra un número: la cantidad de disparos que necesita para destruirse, y ese número baja con cada impacto.
 
-Hay una línea roja de defensa justo encima de la nave. Si un cubo la cruza, pierdes una vida. Con 3 vidas perdidas, termina la partida.
+Pierdes una vida si:
 
-Al destruir todos los cubos pasas a la siguiente oleada, que trae más filas de cubos, más resistentes y un poco más rápidos. El objetivo es llegar lo más lejos posible y entrar en la tabla de los 10 mejores puntajes.
+- un cubo cruza la **línea roja** de defensa de la parte de abajo, o
+- tu **nave choca** con un cubo (el cubo se destruye, pero no da puntos).
+
+Después de perder una vida, la nave parpadea y es invencible durante 1,5 segundos. Con 3 vidas perdidas, termina la partida.
+
+Al destruir todos los cubos de la oleada pasas a la siguiente, que trae más cubos, más resistentes, que aparecen más seguido y se mueven más hacia los lados. El objetivo es llegar lo más lejos posible y entrar en la tabla de los 10 mejores puntajes.
 
 El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; los gráficos y el nombre son propios.
 
@@ -18,7 +23,7 @@ El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; 
 
 | Acción | Controles |
 |---|---|
-| Mover la nave | Ratón, o flechas ← → , o teclas A / D |
+| Mover la nave (en cualquier dirección) | Ratón (la nave sigue al puntero), flechas ← ↑ → ↓ o teclas W A S D |
 | Disparar | Automático |
 | Pausar / continuar | P o Esc |
 | Abandonar la partida (en pausa) | M |
@@ -32,8 +37,8 @@ Todos los botones también se pueden pulsar con el ratón. Si la ventana pierde 
 ### Puntos
 
 - Cada cubo destruido da **10 puntos por cada disparo que aguantaba** (un cubo de 5 da 50).
-- Al destruir cubos seguidos sube el **multiplicador**: x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si un cubo cruza la línea.
-- Una **oleada perfecta** (ningún cubo cruzó la línea) da un bono de 100 × número de oleada.
+- Al destruir cubos seguidos sube el **multiplicador**: x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si pierdes una vida.
+- Una **oleada perfecta** (no perdiste ninguna vida en ella) da un bono de 100 × número de oleada.
 
 ### Tabla de puntajes
 
@@ -80,15 +85,15 @@ src/
 └── cubos/
     ├── modelo/                   Reglas del juego. No sabe nada de Swing
     │   ├── Config.java           Constantes (tamaños, vidas, línea de defensa)
-    │   ├── Juego.java            Una partida: disparos, choques, vidas, puntos, oleadas
-    │   ├── GeneradorOleadas.java Crea la formación de cubos de cada oleada
+    │   ├── Juego.java            Una partida: aparición de cubos, disparos, choques, vidas, puntos
+    │   ├── GeneradorOleadas.java Crea los cubos de cada oleada y fija su dificultad
     │   ├── EstadoAplicacion.java Pantalla actual, partida en curso y nombre del jugador
     │   ├── Evento.java           Avisos para la vista (impacto, explosión, texto)
     │   ├── entidades/
     │   │   ├── Entidad.java      Clase abstracta: posición, tamaño y colisión
-    │   │   ├── Nave.java         Hereda de Entidad
+    │   │   ├── Nave.java         Hereda de Entidad; movimiento libre e invencibilidad
     │   │   ├── Bala.java         Hereda de Entidad
-    │   │   └── Cubo.java         Hereda de Entidad
+    │   │   └── Cubo.java         Hereda de Entidad; baja, se desliza y rebota
     │   └── puntajes/
     │       ├── Puntaje.java              Una fila de la tabla (Comparable)
     │       ├── RepositorioPuntajes.java  Interfaz: cargar / guardar

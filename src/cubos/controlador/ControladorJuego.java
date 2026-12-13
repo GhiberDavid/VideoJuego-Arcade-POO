@@ -30,6 +30,8 @@ public class ControladorJuego {
     private double acumulado;
     private boolean izquierda;
     private boolean derecha;
+    private boolean arriba;
+    private boolean abajo;
 
     public ControladorJuego(EstadoAplicacion estado, PanelJuego panel) {
         this.estado = estado;
@@ -66,7 +68,8 @@ public class ControladorJuego {
             return;
         }
         Juego juego = estado.getJuego();
-        juego.getNave().setDireccion((derecha ? 1 : 0) - (izquierda ? 1 : 0));
+        juego.getNave().setDireccion((derecha ? 1 : 0) - (izquierda ? 1 : 0),
+                (abajo ? 1 : 0) - (arriba ? 1 : 0));
         juego.actualizar(dt);
         panel.getEfectos().procesar(juego.extraerEventos());
         if (juego.getFase() == Juego.Fase.TERMINADO) {
@@ -123,6 +126,8 @@ public class ControladorJuego {
                 int tecla = e.getKeyCode();
                 if (tecla == KeyEvent.VK_LEFT || tecla == KeyEvent.VK_A) izquierda = false;
                 if (tecla == KeyEvent.VK_RIGHT || tecla == KeyEvent.VK_D) derecha = false;
+                if (tecla == KeyEvent.VK_UP || tecla == KeyEvent.VK_W) arriba = false;
+                if (tecla == KeyEvent.VK_DOWN || tecla == KeyEvent.VK_S) abajo = false;
             }
 
             @Override
@@ -138,6 +143,8 @@ public class ControladorJuego {
                 // Si la ventana pierde el foco, no llega el "soltar tecla".
                 izquierda = false;
                 derecha = false;
+                arriba = false;
+                abajo = false;
                 pausar();
             }
         });
@@ -146,6 +153,8 @@ public class ControladorJuego {
     private void teclaPresionada(int tecla) {
         if (tecla == KeyEvent.VK_LEFT || tecla == KeyEvent.VK_A) izquierda = true;
         if (tecla == KeyEvent.VK_RIGHT || tecla == KeyEvent.VK_D) derecha = true;
+        if (tecla == KeyEvent.VK_UP || tecla == KeyEvent.VK_W) arriba = true;
+        if (tecla == KeyEvent.VK_DOWN || tecla == KeyEvent.VK_S) abajo = true;
 
         boolean enter = tecla == KeyEvent.VK_ENTER;
         boolean escape = tecla == KeyEvent.VK_ESCAPE;
@@ -209,7 +218,7 @@ public class ControladorJuego {
                 Point punto = panel.aMundo(e.getPoint());
                 panel.setCursor(punto);
                 if (estado.getPantalla() == Pantalla.JUGANDO) {
-                    estado.getJuego().getNave().setObjetivoX(punto.x);
+                    estado.getJuego().getNave().setObjetivo(punto.x, punto.y);
                 }
             }
         };
