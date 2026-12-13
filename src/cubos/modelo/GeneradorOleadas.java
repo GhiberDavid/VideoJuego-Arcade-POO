@@ -25,7 +25,7 @@ public class GeneradorOleadas {
 
     /** Cantidad de cubos de la oleada. */
     public static int cantidad(int oleada) {
-        return Math.min(150, 22 + 7 * oleada);
+        return Math.min(130, 20 + 6 * oleada);
     }
 
     /** Cubos que salen de golpe al empezar la oleada. */
@@ -35,17 +35,17 @@ public class GeneradorOleadas {
 
     /** Segundos entre un grupo de cubos y el siguiente. */
     public static double intervalo(int oleada) {
-        return Math.max(0.22, 1.1 - 0.035 * oleada - 0.004 * oleada * oleada);
+        return Math.max(0.3, 1.1 - 0.035 * oleada - 0.0025 * oleada * oleada);
     }
 
     /** Máximo de cubos que salen juntos. */
     public static int grupoMaximo(int oleada) {
-        return Math.min(7, 3 + oleada / 2);
+        return Math.min(6, 3 + oleada / 3);
     }
 
     /** Velocidad media de bajada. Crece cada vez más rápido: en las oleadas altas vuelan. */
     public static double velocidadBajada(int oleada) {
-        return Math.min(130, 22 + 2.5 * oleada + 0.55 * oleada * oleada);
+        return Math.min(105, 22 + 2.5 * oleada + 0.35 * oleada * oleada);
     }
 
     /** Velocidad lateral máxima: poca al principio, más en oleadas altas. */
