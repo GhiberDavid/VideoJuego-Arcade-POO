@@ -15,7 +15,7 @@ Pierdes una vida si:
 
 Después de perder una vida, la nave parpadea y es invencible durante 1,5 segundos. Empiezas con 3 vidas (máximo 5) y la partida termina cuando las pierdes todas.
 
-Al destruir todos los cubos de la oleada eliges **una mejora entre tres** que salen al azar, y empieza la siguiente oleada, que trae más cubos, más resistentes, que llegan en grupos más grandes y se mueven más hacia los lados.
+Al destruir todos los cubos de la oleada eliges **una mejora entre tres** que salen al azar, y empieza la siguiente oleada, que trae más cubos, más resistentes y más rápidos, que llegan más seguido, en grupos más grandes, y se mueven más hacia los lados.
 
 ### Mejoras
 

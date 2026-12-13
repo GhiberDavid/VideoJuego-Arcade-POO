@@ -12,7 +12,7 @@ import java.util.Random;
  */
 public class GeneradorOleadas {
     /** Cuánto se multiplica la vida de los cubos de una oleada a la siguiente. */
-    static final double CRECIMIENTO_VIDA = 1.38;
+    static final double CRECIMIENTO_VIDA = 1.32;
 
     private final Random azar;
 
@@ -32,22 +32,22 @@ public class GeneradorOleadas {
 
     /** Segundos entre un grupo de cubos y el siguiente. */
     public static double intervalo(int oleada) {
-        return Math.max(0.5, 1.3 - 0.05 * oleada);
+        return Math.max(0.35, 1.1 - 0.05 * oleada);
     }
 
     /** Máximo de cubos que salen juntos. */
     public static int grupoMaximo(int oleada) {
-        return Math.min(6, 3 + oleada / 3);
+        return Math.min(7, 3 + oleada / 2);
     }
 
     /** Velocidad media de bajada. */
     public static double velocidadBajada(int oleada) {
-        return Math.min(36, 16 + 1.5 * oleada);
+        return Math.min(85, 24 + 3.5 * oleada);
     }
 
     /** Velocidad lateral máxima: poca al principio, más en oleadas altas. */
     public static double deriva(int oleada) {
-        return Math.min(50, 6 + 4 * oleada);
+        return Math.min(65, 8 + 4.5 * oleada);
     }
 
     /** Vida típica de un cubo. Crece bastante porque la nave también mejora en cada oleada. */
