@@ -6,6 +6,7 @@ import cubos.modelo.Juego;
 import cubos.modelo.Mejora;
 import cubos.modelo.entidades.Bala;
 import cubos.modelo.entidades.Cubo;
+import cubos.modelo.entidades.MiniJefe;
 import cubos.modelo.entidades.Nave;
 import cubos.modelo.puntajes.Puntaje;
 
@@ -235,8 +236,9 @@ public class PanelJuego extends JPanel {
                 "  Potencia, Cadencia, Cañón extra,",
                 "  Escudo (bloquea un golpe) o Reparar.",
                 "",
-                "Destruye cubos seguidos para subir el",
-                "multiplicador de puntos (hasta x5).",
+                "Cada 5 oleadas llegan MINI JEFES: cubos",
+                "grandes y muy resistentes que no se rompen",
+                "si chocas con ellos.",
                 "",
                 "P o Esc: pausa. En pausa, M termina la",
                 "partida y puedes guardar tu puntaje."
@@ -338,20 +340,35 @@ public class PanelJuego extends JPanel {
         int lado = (int) c.getAncho();
         int x = (int) (c.getX() - lado / 2.0);
         int y = (int) (c.getY() - lado / 2.0);
-        // De azul (vida completa) a verde según se va dañando.
         float proporcion = c.getVida() / (float) c.getVidaMaxima();
-        Color base = Color.getHSBColor(0.62f - 0.24f * (1 - proporcion), 0.55f, 0.62f);
+        boolean jefe = c instanceof MiniJefe;
+        Color base;
+        if (jefe) {
+            base = new Color(130, 45, 160);
+        } else {
+            // De azul (vida completa) a verde según se va dañando.
+            base = Color.getHSBColor(0.62f - 0.24f * (1 - proporcion), 0.55f, 0.62f);
+        }
         if (c.estaDestellando()) {
             base = base.brighter();
         }
         g.setColor(base);
         g.fillRoundRect(x, y, lado, lado, 16, 16);
-        g.setStroke(new BasicStroke(3));
-        g.setColor(new Color(150, 255, 190));
+        g.setStroke(new BasicStroke(jefe ? 5 : 3));
+        g.setColor(jefe ? AMARILLO : new Color(150, 255, 190));
         g.drawRoundRect(x + 2, y + 2, lado - 4, lado - 4, 14, 14);
-        int tamano = 24;
+        int tamano = jefe ? 40 : 24;
         Pincel.textoCentrado(g, String.valueOf(c.getVida()), (int) c.getX(),
                 (int) c.getY() + tamano / 3, tamano, Color.WHITE);
+        if (jefe) {
+            // Etiqueta y barra de vida del mini jefe.
+            Pincel.textoCentrado(g, "MINI JEFE", (int) c.getX(), y + 24, 13, AMARILLO);
+            int anchoBarra = lado - 24;
+            g.setColor(new Color(40, 10, 50));
+            g.fillRect(x + 12, y + lado - 20, anchoBarra, 8);
+            g.setColor(AMARILLO);
+            g.fillRect(x + 12, y + lado - 20, (int) (anchoBarra * proporcion), 8);
+        }
     }
 
     private void dibujarNave(Graphics2D g, int x, int y) {

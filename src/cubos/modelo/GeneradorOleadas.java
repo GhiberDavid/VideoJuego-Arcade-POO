@@ -1,6 +1,7 @@
 package cubos.modelo;
 
 import cubos.modelo.entidades.Cubo;
+import cubos.modelo.entidades.MiniJefe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.Random;
 public class GeneradorOleadas {
     /** Cuánto se multiplica la vida de los cubos de una oleada a la siguiente. */
     static final double CRECIMIENTO_VIDA = 1.32;
+    /** Cada cuántas oleadas aparecen mini jefes. */
+    public static final int CADA_MINI_JEFE = 5;
 
     private final Random azar;
 
@@ -32,7 +35,7 @@ public class GeneradorOleadas {
 
     /** Segundos entre un grupo de cubos y el siguiente. */
     public static double intervalo(int oleada) {
-        return Math.max(0.35, 1.1 - 0.05 * oleada);
+        return Math.max(0.22, 1.1 - 0.035 * oleada - 0.004 * oleada * oleada);
     }
 
     /** Máximo de cubos que salen juntos. */
@@ -40,14 +43,14 @@ public class GeneradorOleadas {
         return Math.min(7, 3 + oleada / 2);
     }
 
-    /** Velocidad media de bajada. */
+    /** Velocidad media de bajada. Crece cada vez más rápido: en las oleadas altas vuelan. */
     public static double velocidadBajada(int oleada) {
-        return Math.min(85, 24 + 3.5 * oleada);
+        return Math.min(130, 22 + 2.5 * oleada + 0.55 * oleada * oleada);
     }
 
     /** Velocidad lateral máxima: poca al principio, más en oleadas altas. */
     public static double deriva(int oleada) {
-        return Math.min(65, 8 + 4.5 * oleada);
+        return Math.min(85, 8 + 4 * oleada + 0.2 * oleada * oleada);
     }
 
     /** Vida típica de un cubo. Crece bastante porque la nave también mejora en cada oleada. */
@@ -55,14 +58,34 @@ public class GeneradorOleadas {
         return (int) Math.round(2.5 * Math.pow(CRECIMIENTO_VIDA, oleada - 1));
     }
 
-    /** Lista de cubos listos para soltar, todos justo encima de la pantalla. */
+    /** Mini jefes de la oleada: uno en la 5, dos en la 10, etc. */
+    public static int miniJefes(int oleada) {
+        return oleada % CADA_MINI_JEFE == 0 ? oleada / CADA_MINI_JEFE : 0;
+    }
+
+    /** Vida de un mini jefe: muchas veces la de un cubo normal de la oleada. */
+    public static int vidaMiniJefe(int oleada) {
+        return vidaBase(oleada) * 12;
+    }
+
+    /**
+     * Lista de cubos listos para soltar, en orden de salida. Los mini jefes se
+     * reparten entre los cubos normales para que no lleguen todos juntos.
+     */
     public List<Cubo> generar(int oleada) {
         List<Cubo> cubos = new ArrayList<>();
         for (int i = 0; i < cantidad(oleada); i++) {
             int vida = Math.max(1, (int) Math.round(vidaBase(oleada) * (0.5 + azar.nextDouble())));
             double vx = (azar.nextDouble() * 2 - 1) * deriva(oleada);
             double vy = velocidadBajada(oleada) * (0.8 + 0.4 * azar.nextDouble());
-            cubos.add(new Cubo(xAlAzar(), Config.ALTO_MARCADOR - Config.LADO_CUBO / 2, vida, vx, vy));
+            cubos.add(new Cubo(Config.ANCHO / 2.0, 0, vida, vx, vy));
+        }
+        int jefes = miniJefes(oleada);
+        for (int k = jefes; k >= 1; k--) {
+            double vx = (azar.nextDouble() * 2 - 1) * deriva(oleada) * 0.4;
+            double vy = velocidadBajada(oleada) * 0.55;
+            int posicion = (int) ((long) cubos.size() * k / (jefes + 1));
+            cubos.add(posicion, new MiniJefe(Config.ANCHO / 2.0, 0, vidaMiniJefe(oleada), vx, vy));
         }
         return cubos;
     }
@@ -72,7 +95,8 @@ public class GeneradorOleadas {
         return 2 + azar.nextInt(grupoMaximo(oleada) - 1);
     }
 
-    public double xAlAzar() {
-        return Config.LADO_CUBO / 2 + azar.nextDouble() * (Config.ANCHO - Config.LADO_CUBO);
+    /** Posición horizontal al azar para un cubo de ese lado, sin salirse de la pantalla. */
+    public double xAlAzar(double lado) {
+        return lado / 2 + azar.nextDouble() * (Config.ANCHO - lado);
     }
 }

@@ -2,6 +2,7 @@ package cubos.modelo;
 
 import cubos.modelo.entidades.Bala;
 import cubos.modelo.entidades.Cubo;
+import cubos.modelo.entidades.MiniJefe;
 import cubos.modelo.entidades.Nave;
 
 import java.util.ArrayDeque;
@@ -77,7 +78,10 @@ public class Juego {
         esperaAparicion = GeneradorOleadas.intervalo(numero);
         golpeadoEnOleada = false;
         fase = Fase.JUGANDO;
-        emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 420, "Oleada " + numero);
+        int jefes = GeneradorOleadas.miniJefes(numero);
+        String aviso = jefes == 0 ? "Oleada " + numero
+                : "Oleada " + numero + ": ¡" + (jefes == 1 ? "mini jefe" : jefes + " mini jefes") + "!";
+        emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 420, aviso);
     }
 
     /** Avanza la partida dt segundos. */
@@ -141,9 +145,9 @@ public class Juego {
         Cubo nuevo = pendientes.peek();
         double distancia = Config.LADO_CUBO + Config.SEPARACION_CUBOS;
         for (int fila = 0; fila < FILAS_DE_ENTRADA; fila++) {
-            double y = Config.ALTO_MARCADOR - Config.LADO_CUBO / 2 - fila * distancia;
+            double y = Config.ALTO_MARCADOR - nuevo.getAlto() / 2 - fila * distancia;
             for (int intento = 0; intento < INTENTOS_PARA_APARECER; intento++) {
-                nuevo.colocar(generador.xAlAzar(), y);
+                nuevo.colocar(generador.xAlAzar(nuevo.getAncho()), y);
                 if (!lugarOcupado(nuevo)) {
                     cubos.add(pendientes.poll());
                     return true;
@@ -155,12 +159,12 @@ public class Juego {
 
     /** Un lugar está ocupado si hay otro cubo cerca o si la nave está justo debajo. */
     private boolean lugarOcupado(Cubo nuevo) {
-        if (Math.abs(nave.getX() - nuevo.getX()) < Config.LADO_CUBO + nave.getAncho()
-                && Math.abs(nave.getY() - nuevo.getY()) < 2.5 * Config.LADO_CUBO) {
+        if (Math.abs(nave.getX() - nuevo.getX()) < nuevo.getAncho() + nave.getAncho()
+                && Math.abs(nave.getY() - nuevo.getY()) < nuevo.getAlto() / 2 + 2 * Config.LADO_CUBO) {
             return true; // no aparecer encima de la nave: sería un golpe imposible de evitar
         }
-        double distanciaMinima = Config.LADO_CUBO + Config.SEPARACION_CUBOS;
         for (Cubo otro : cubos) {
+            double distanciaMinima = distanciaMinima(otro, nuevo);
             if (Math.abs(otro.getX() - nuevo.getX()) < distanciaMinima
                     && Math.abs(otro.getY() - nuevo.getY()) < distanciaMinima) {
                 return true;
@@ -169,16 +173,21 @@ public class Juego {
         return false;
     }
 
+    /** Distancia entre centros por debajo de la cual dos cubos se consideran encimados. */
+    private static double distanciaMinima(Cubo a, Cubo b) {
+        return (a.getAncho() + b.getAncho()) / 2 + Config.SEPARACION_CUBOS;
+    }
+
     /**
      * Si dos cubos se enciman, se empujan por el lado en que menos se tocan. Si el empuje
      * es de lado, cada uno sigue moviéndose hacia su lado (rebotan entre sí).
      */
     private void separarCubos() {
-        double distanciaMinima = Config.LADO_CUBO + Config.SEPARACION_CUBOS;
         for (int i = 0; i < cubos.size(); i++) {
             Cubo a = cubos.get(i);
             for (int j = i + 1; j < cubos.size(); j++) {
                 Cubo b = cubos.get(j);
+                double distanciaMinima = distanciaMinima(a, b);
                 double solapeX = distanciaMinima - Math.abs(a.getX() - b.getX());
                 double solapeY = distanciaMinima - Math.abs(a.getY() - b.getY());
                 if (solapeX <= 0 || solapeY <= 0) {
@@ -238,16 +247,25 @@ public class Juego {
         tiempoCombo = 1.5;
         puntos += cubo.getVidaMaxima() * 10 * getMultiplicador();
         emitir(Evento.Tipo.DESTRUIDO, cubo.getX(), cubo.getY(), null);
+        if (cubo instanceof MiniJefe) {
+            emitir(Evento.Tipo.EXPLOSION, cubo.getX(), cubo.getY(), null);
+            emitir(Evento.Tipo.TEXTO, cubo.getX(), cubo.getY(), "¡Mini jefe destruido!");
+        }
     }
 
-    /** Chocar con un cubo quita una vida; el cubo se destruye sin dar puntos. */
+    /**
+     * Chocar con un cubo quita una vida y el cubo se destruye sin dar puntos.
+     * Un mini jefe, en cambio, sobrevive al choque.
+     */
     private void revisarChoqueConNave() {
         if (fase != Fase.JUGANDO || nave.esInvencible()) {
             return;
         }
         for (Cubo cubo : cubos) {
             if (cubo.estaViva() && nave.toca(cubo)) {
-                quitarCubo(cubo);
+                if (!cubo.sobreviveAlChoque()) {
+                    quitarCubo(cubo);
+                }
                 recibirGolpe();
                 return; // tras el golpe la nave es invencible: un solo golpe a la vez
             }

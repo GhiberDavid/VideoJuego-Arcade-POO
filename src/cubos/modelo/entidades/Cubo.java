@@ -11,7 +11,12 @@ public class Cubo extends Entidad {
     private double destello;
 
     public Cubo(double x, double y, int vida, double velocidadX, double velocidadY) {
-        super(x, y, Config.LADO_CUBO, Config.LADO_CUBO);
+        this(x, y, Config.LADO_CUBO, vida, velocidadX, velocidadY);
+    }
+
+    /** Para subclases de otro tamaño (por ejemplo, el mini jefe). */
+    protected Cubo(double x, double y, double lado, int vida, double velocidadX, double velocidadY) {
+        super(x, y, lado, lado);
         this.vida = vida;
         this.vidaMaxima = vida;
         this.velocidadX = velocidadX;
@@ -52,6 +57,11 @@ public class Cubo extends Entidad {
     public void colocar(double nuevaX, double nuevaY) {
         x = nuevaX;
         y = nuevaY;
+    }
+
+    /** Si es true, el cubo no se destruye al chocar con la nave (lo redefine MiniJefe). */
+    public boolean sobreviveAlChoque() {
+        return false;
     }
 
     /** Resta vida y devuelve el daño realmente aplicado. */

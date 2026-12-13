@@ -15,7 +15,11 @@ Pierdes una vida si:
 
 Después de perder una vida, la nave parpadea y es invencible durante 1,5 segundos. Empiezas con 3 vidas (máximo 5) y la partida termina cuando las pierdes todas.
 
-Al destruir todos los cubos de la oleada eliges **una mejora entre tres** que salen al azar, y empieza la siguiente oleada, que trae más cubos, más resistentes y más rápidos, que llegan más seguido, en grupos más grandes, y se mueven más hacia los lados.
+Al destruir todos los cubos de la oleada eliges **una mejora entre tres** que salen al azar, y empieza la siguiente oleada, que trae más cubos, más resistentes y más rápidos, que llegan más seguido, en grupos más grandes, y se mueven más hacia los lados. La dificultad crece cada vez más deprisa: las primeras oleadas son tranquilas, pero a partir de la 7 u 8 los cubos caen muy rápido.
+
+### Mini jefes
+
+Cada 5 oleadas aparecen **mini jefes** (uno en la oleada 5, dos en la 10, tres en la 15...): cubos morados del doble de tamaño, con borde dorado y barra de vida, que aguantan 12 veces más disparos que un cubo normal de esa oleada. Bajan más despacio que los demás, pero **no se rompen si chocas con ellos**: el choque te quita una vida y el mini jefe sigue ahí. Si uno cruza la línea roja, también pierdes una vida.
 
 ### Mejoras
 
@@ -107,7 +111,8 @@ src/
     │   │   ├── Entidad.java      Clase abstracta: posición, tamaño y colisión
     │   │   ├── Nave.java         Hereda de Entidad; movimiento libre e invencibilidad
     │   │   ├── Bala.java         Hereda de Entidad
-    │   │   └── Cubo.java         Hereda de Entidad; baja, se desliza y rebota
+    │   │   ├── Cubo.java         Hereda de Entidad; baja, se desliza y rebota
+    │   │   └── MiniJefe.java     Hereda de Cubo; más grande y sobrevive al choque
     │   └── puntajes/
     │       ├── Puntaje.java              Una fila de la tabla (Comparable)
     │       ├── RepositorioPuntajes.java  Interfaz: cargar / guardar
@@ -127,7 +132,7 @@ src/
 - La **vista** solo lee el modelo para dibujarlo; nunca lo modifica.
 - El **controlador** recibe el teclado y el ratón, cambia el modelo y le pide a la vista que se redibuje.
 
-Conceptos de POO que se usan: herencia y clase abstracta (`Entidad`), polimorfismo (`actualizar()`), interfaz (`RepositorioPuntajes`), encapsulamiento (atributos privados con getters), `Comparable` y enumeraciones.
+Conceptos de POO que se usan: herencia y clase abstracta (`Entidad`, y `MiniJefe` que hereda de `Cubo`), polimorfismo (`actualizar()`, `sobreviveAlChoque()`), interfaz (`RepositorioPuntajes`), encapsulamiento (atributos privados con getters), `Comparable` y enumeraciones.
 
 ## Formato del archivo `puntajes.dat`
 
