@@ -6,16 +6,28 @@ Juego arcade en Java con interfaz gráfica (Swing), hecho para la materia **Prog
 
 ## Descripción
 
-Controlas una nave que se mueve libremente por toda la pantalla y dispara sin parar hacia arriba. Desde arriba van apareciendo cubos, uno a uno y en posiciones al azar. Cada cubo baja despacio, se desliza hacia un lado y rebota en los bordes y contra los otros cubos. Cada cubo muestra un número: la cantidad de disparos que necesita para destruirse, y ese número baja con cada impacto.
+Controlas una nave que se mueve libremente por toda la pantalla y dispara sin parar hacia arriba. Cada oleada empieza con una tanda de cubos que cae desde arriba, y después siguen llegando más en grupos, en posiciones al azar. Cada cubo baja despacio, se desliza hacia un lado y rebota en los bordes y contra los otros cubos. Cada cubo muestra un número: la cantidad de disparos que necesita para destruirse, y ese número baja con cada impacto.
 
 Pierdes una vida si:
 
 - un cubo cruza la **línea roja** de defensa de la parte de abajo, o
 - tu **nave choca** con un cubo (el cubo se destruye, pero no da puntos).
 
-Después de perder una vida, la nave parpadea y es invencible durante 1,5 segundos. Con 3 vidas perdidas, termina la partida.
+Después de perder una vida, la nave parpadea y es invencible durante 1,5 segundos. Empiezas con 3 vidas (máximo 5) y la partida termina cuando las pierdes todas.
 
-Al destruir todos los cubos de la oleada pasas a la siguiente, que trae más cubos, más resistentes, que aparecen más seguido y se mueven más hacia los lados. El objetivo es llegar lo más lejos posible y entrar en la tabla de los 10 mejores puntajes.
+Al destruir todos los cubos de la oleada eliges **una mejora entre tres** que salen al azar, y empieza la siguiente oleada, que trae más cubos, más resistentes, que llegan en grupos más grandes y se mueven más hacia los lados.
+
+### Mejoras
+
+| Mejora | Efecto | Máximo |
+|---|---|---|
+| Potencia | +1 de daño por bala | sin límite |
+| Cadencia | Disparas 20% más rápido | 6 niveles |
+| Cañón extra | Una bala más por disparo; las balas salen en abanico | 4 (5 balas) |
+| Escudo | Bloquea el próximo golpe (aparece un anillo alrededor de la nave) | 1 a la vez |
+| Reparar | Recuperas una vida | hasta 5 vidas |
+
+Las mejoras duran hasta que termina la partida. Los niveles actuales se ven abajo a la izquierda. No se ofrecen mejoras que ya están al máximo ni que no servirían (por ejemplo, Escudo si ya tienes uno). El objetivo es llegar lo más lejos posible y entrar en la tabla de los 10 mejores puntajes.
 
 El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; los gráficos y el nombre son propios.
 
@@ -25,8 +37,9 @@ El juego está inspirado en la mecánica de juegos móviles como *Dust Settle*; 
 |---|---|
 | Mover la nave (en cualquier dirección) | Ratón (la nave sigue al puntero), flechas ← ↑ → ↓ o teclas W A S D |
 | Disparar | Automático |
+| Elegir mejora | Clic, o teclas 1, 2, 3 |
 | Pausar / continuar | P o Esc |
-| Abandonar la partida (en pausa) | M |
+| Terminar la partida (en pausa) | M — el puntaje se puede guardar igual |
 | Menú: jugar | Enter |
 | Menú: ver puntajes | T |
 | Menú: cómo jugar | H |
@@ -37,12 +50,12 @@ Todos los botones también se pueden pulsar con el ratón. Si la ventana pierde 
 ### Puntos
 
 - Cada cubo destruido da **10 puntos por cada disparo que aguantaba** (un cubo de 5 da 50).
-- Al destruir cubos seguidos sube el **multiplicador**: x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si pierdes una vida.
-- Una **oleada perfecta** (no perdiste ninguna vida en ella) da un bono de 100 × número de oleada.
+- Al destruir cubos seguidos sube el **combo** (se ve bajo el puntaje): x2 a partir de 5 cubos seguidos, x3 a partir de 10 y así hasta x5. El combo se pierde si pasan 1,5 segundos sin destruir un cubo o si pierdes una vida.
+- Una **oleada perfecta** (no recibiste ningún golpe en ella, ni siquiera uno que bloqueó el escudo) da un bono de 100 × número de oleada.
 
 ### Tabla de puntajes
 
-Al terminar la partida, si tu puntaje está entre los 10 mejores, escribes tu nombre (hasta 12 letras o números) y pulsas Enter. La tabla se guarda en el archivo binario `puntajes.dat`, que se crea en la carpeta desde donde se ejecuta el juego.
+Al terminar la partida, ya sea porque perdiste todas las vidas o porque elegiste **Terminar partida** en la pausa, si tu puntaje está entre los 10 mejores, escribes tu nombre (hasta 12 letras o números) y pulsas Enter. La tabla se guarda en el archivo binario `puntajes.dat`, que se crea en la carpeta desde donde se ejecuta el juego.
 
 ## Requisitos
 
@@ -87,6 +100,7 @@ src/
     │   ├── Config.java           Constantes (tamaños, vidas, línea de defensa)
     │   ├── Juego.java            Una partida: aparición de cubos, disparos, choques, vidas, puntos
     │   ├── GeneradorOleadas.java Crea los cubos de cada oleada y fija su dificultad
+    │   ├── Mejora.java           Enumeración de las mejoras entre oleadas
     │   ├── EstadoAplicacion.java Pantalla actual, partida en curso y nombre del jugador
     │   ├── Evento.java           Avisos para la vista (impacto, explosión, texto)
     │   ├── entidades/

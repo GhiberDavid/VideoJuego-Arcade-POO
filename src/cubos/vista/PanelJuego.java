@@ -3,6 +3,7 @@ package cubos.vista;
 import cubos.modelo.Config;
 import cubos.modelo.EstadoAplicacion;
 import cubos.modelo.Juego;
+import cubos.modelo.Mejora;
 import cubos.modelo.entidades.Bala;
 import cubos.modelo.entidades.Cubo;
 import cubos.modelo.entidades.Nave;
@@ -91,7 +92,7 @@ public class PanelJuego extends JPanel {
                 break;
             case PAUSA:
                 lista.add(boton(370, Accion.CONTINUAR, "Continuar  (P)"));
-                lista.add(boton(435, Accion.MENU, "Abandonar  (M)"));
+                lista.add(boton(435, Accion.TERMINAR, "Terminar partida  (M)"));
                 break;
             case FIN:
                 if (estado.isPendienteDeGuardar()) {
@@ -99,6 +100,20 @@ public class PanelJuego extends JPanel {
                 } else {
                     lista.add(boton(470, Accion.JUGAR, "Jugar otra vez  (Enter)"));
                     lista.add(boton(535, Accion.MENU, "Menú  (Esc)"));
+                }
+                break;
+            case JUGANDO:
+                Juego juego = estado.getJuego();
+                if (juego.getFase() == Juego.Fase.ELIGIENDO_MEJORA) {
+                    Accion[] acciones = {Accion.MEJORA_1, Accion.MEJORA_2, Accion.MEJORA_3};
+                    for (int i = 0; i < juego.getOpciones().size(); i++) {
+                        Mejora m = juego.getOpciones().get(i);
+                        String nombre = (i + 1) + ". " + m.getNombre();
+                        if (m.esPermanente()) {
+                            nombre += "  (nivel " + (juego.getNivel(m) + 1) + ")";
+                        }
+                        lista.add(new Boton(60, 250 + i * 105, 360, 85, acciones[i], nombre, m.getDescripcion()));
+                    }
                 }
                 break;
             default:
@@ -137,6 +152,12 @@ public class PanelJuego extends JPanel {
                 break;
             case JUGANDO:
                 dibujarPartida(g);
+                if (estado.getJuego().getFase() == Juego.Fase.ELIGIENDO_MEJORA) {
+                    velo(g);
+                    Pincel.textoCentrado(g, "¡Oleada " + estado.getJuego().getOleada() + " superada!",
+                            240, 170, 32, AMARILLO);
+                    Pincel.textoCentrado(g, "Elige una mejora (clic o teclas 1, 2, 3)", 240, 210, 17, GRIS);
+                }
                 break;
             case PAUSA:
                 dibujarPartida(g);
@@ -205,21 +226,23 @@ public class PanelJuego extends JPanel {
                 "El número de cada cubo indica cuántos",
                 "disparos necesita para destruirse.",
                 "",
-                "Los cubos aparecen arriba, bajan despacio y",
-                "se deslizan de lado. Pierdes una vida si:",
-                "  - un cubo cruza la línea roja, o",
-                "  - tu nave choca con un cubo.",
-                "Tras un golpe, la nave parpadea y es",
-                "invencible un momento. Tienes " + Config.VIDAS_INICIALES + " vidas.",
+                "Pierdes una vida si un cubo cruza la línea",
+                "roja o si tu nave choca con un cubo. Tras",
+                "un golpe la nave parpadea y es invencible",
+                "un momento. Empiezas con " + Config.VIDAS_INICIALES + " vidas.",
                 "",
-                "Cada oleada trae más cubos, más resistentes",
-                "y más inquietos. Destruye cubos seguidos para",
-                "subir el multiplicador de puntos (hasta x5).",
+                "Al superar una oleada eliges una mejora:",
+                "  Potencia, Cadencia, Cañón extra,",
+                "  Escudo (bloquea un golpe) o Reparar.",
                 "",
-                "P o Esc: pausa."
+                "Destruye cubos seguidos para subir el",
+                "multiplicador de puntos (hasta x5).",
+                "",
+                "P o Esc: pausa. En pausa, M termina la",
+                "partida y puedes guardar tu puntaje."
         };
         for (int i = 0; i < lineas.length; i++) {
-            Pincel.texto(g, lineas[i], 40, 130 + i * 28, 16, Color.WHITE);
+            Pincel.texto(g, lineas[i], 40, 118 + i * 26, 16, Color.WHITE);
         }
     }
 
@@ -280,23 +303,35 @@ public class PanelJuego extends JPanel {
         if (!parpadeo) {
             dibujarNave(mundo, (int) nave.getX(), (int) nave.getY());
         }
+        if (juego.tieneEscudo()) {
+            mundo.setStroke(new BasicStroke(3));
+            mundo.setColor(new Color(80, 210, 255, 170));
+            mundo.drawOval((int) nave.getX() - 34, (int) nave.getY() - 36, 68, 68);
+        }
         efectos.dibujar(mundo);
         mundo.dispose();
         dibujarMarcador(g, juego);
     }
 
     private void dibujarMarcador(Graphics2D g, Juego juego) {
-        g.setColor(new Color(0, 0, 0, 150));
+        // Barra opaca: los cubos nuevos salen por debajo de ella.
+        g.setColor(new Color(6, 10, 24));
         g.fillRect(0, 0, Config.ANCHO, Config.ALTO_MARCADOR);
-        Pincel.texto(g, "Puntos " + juego.getPuntos(), 12, 29, 17, AMARILLO);
+        g.setColor(new Color(80, 210, 255, 90));
+        g.drawLine(0, Config.ALTO_MARCADOR, Config.ANCHO, Config.ALTO_MARCADOR);
+        Pincel.texto(g, "Puntos " + juego.getPuntos(), 12, 22, 17, AMARILLO);
+        if (juego.getMultiplicador() > 1) {
+            Pincel.texto(g, "Combo x" + juego.getMultiplicador(), 12, 40, 13, AMARILLO);
+        }
         Pincel.textoCentrado(g, "Oleada " + juego.getOleada(), 240, 22, 16, Color.WHITE);
         Pincel.textoCentrado(g, "Restante " + juego.getPorcentajeRestante() + "%", 240, 39, 13, GRIS);
         for (int i = 0; i < juego.getVidas(); i++) {
             triangulo(g, 460 - i * 22, 23, 9, CIAN);
         }
-        if (juego.getMultiplicador() > 1) {
-            Pincel.texto(g, "x" + juego.getMultiplicador(), 12, 775, 24, AMARILLO);
-        }
+        String niveles = "Daño " + (1 + juego.getNivel(Mejora.POTENCIA))
+                + "   Cadencia " + juego.getNivel(Mejora.CADENCIA)
+                + "   Cañones " + (1 + juego.getNivel(Mejora.CANON));
+        Pincel.texto(g, niveles, 12, 790, 13, GRIS);
     }
 
     private void dibujarCubo(Graphics2D g, Cubo c) {

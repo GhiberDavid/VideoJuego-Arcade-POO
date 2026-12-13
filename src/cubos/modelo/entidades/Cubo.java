@@ -48,9 +48,10 @@ public class Cubo extends Entidad {
         velocidadX = Math.copySign(velocidadX, signo);
     }
 
-    /** Coloca el cubo en otra posición horizontal (al aparecer). */
-    public void colocarEnX(double nuevaX) {
+    /** Coloca el cubo en otra posición (al aparecer). */
+    public void colocar(double nuevaX, double nuevaY) {
         x = nuevaX;
+        y = nuevaY;
     }
 
     /** Resta vida y devuelve el daño realmente aplicado. */

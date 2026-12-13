@@ -18,6 +18,7 @@ public final class Config {
     public static final double LINEA_DEFENSA = 690;
 
     public static final int VIDAS_INICIALES = 3;
+    public static final int VIDAS_MAXIMAS = 5;
 
     private Config() { }
 }

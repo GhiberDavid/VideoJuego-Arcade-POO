@@ -22,12 +22,15 @@ import javax.swing.Timer;
  */
 public class ControladorJuego {
     private static final double PASO = 1.0 / 60;
+    /** Pequeña espera antes de poder elegir mejora, para no elegir sin querer. */
+    private static final double ESPERA_ANTES_DE_ELEGIR = 0.6;
 
     private final EstadoAplicacion estado;
     private final PanelJuego panel;
     private final Timer reloj;
     private long ultimoInstante;
     private double acumulado;
+    private double tiempoEnMejora;
     private boolean izquierda;
     private boolean derecha;
     private boolean arriba;
@@ -72,6 +75,7 @@ public class ControladorJuego {
                 (abajo ? 1 : 0) - (arriba ? 1 : 0));
         juego.actualizar(dt);
         panel.getEfectos().procesar(juego.extraerEventos());
+        tiempoEnMejora = juego.getFase() == Juego.Fase.ELIGIENDO_MEJORA ? tiempoEnMejora + dt : 0;
         if (juego.getFase() == Juego.Fase.TERMINADO) {
             estado.terminarPartida();
         }
@@ -96,6 +100,20 @@ public class ControladorJuego {
             case CONTINUAR:
                 estado.irA(Pantalla.JUGANDO);
                 break;
+            case TERMINAR:
+                // Abandonar también cuenta como fin de partida: el puntaje se puede guardar.
+                estado.getJuego().abandonar();
+                estado.terminarPartida();
+                break;
+            case MEJORA_1:
+                elegir(0);
+                break;
+            case MEJORA_2:
+                elegir(1);
+                break;
+            case MEJORA_3:
+                elegir(2);
+                break;
             case GUARDAR:
                 estado.guardarPuntaje();
                 break;
@@ -104,6 +122,13 @@ public class ControladorJuego {
                 break;
             default:
                 break;
+        }
+    }
+
+    private void elegir(int indice) {
+        if (tiempoEnMejora >= ESPERA_ANTES_DE_ELEGIR) {
+            tiempoEnMejora = 0;
+            estado.getJuego().elegirMejora(indice);
         }
     }
 
@@ -118,6 +143,11 @@ public class ControladorJuego {
         panel.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                // El nombre se escribe aquí (y no en keyTyped) para que la letra de la tecla
+                // que llevó a esta pantalla, como la M de "Terminar partida", no se cuele.
+                if (estado.getPantalla() == Pantalla.FIN && e.getKeyChar() != KeyEvent.CHAR_UNDEFINED) {
+                    estado.escribir(e.getKeyChar());
+                }
                 teclaPresionada(e.getKeyCode());
             }
 
@@ -130,12 +160,6 @@ public class ControladorJuego {
                 if (tecla == KeyEvent.VK_DOWN || tecla == KeyEvent.VK_S) abajo = false;
             }
 
-            @Override
-            public void keyTyped(KeyEvent e) {
-                if (estado.getPantalla() == Pantalla.FIN) {
-                    estado.escribir(e.getKeyChar());
-                }
-            }
         });
         panel.addFocusListener(new FocusAdapter() {
             @Override
@@ -171,10 +195,13 @@ public class ControladorJuego {
                 break;
             case JUGANDO:
                 if (escape || tecla == KeyEvent.VK_P) pausar();
+                else if (tecla == KeyEvent.VK_1 || tecla == KeyEvent.VK_NUMPAD1) ejecutar(Accion.MEJORA_1);
+                else if (tecla == KeyEvent.VK_2 || tecla == KeyEvent.VK_NUMPAD2) ejecutar(Accion.MEJORA_2);
+                else if (tecla == KeyEvent.VK_3 || tecla == KeyEvent.VK_NUMPAD3) ejecutar(Accion.MEJORA_3);
                 break;
             case PAUSA:
                 if (escape || tecla == KeyEvent.VK_P) ejecutar(Accion.CONTINUAR);
-                else if (tecla == KeyEvent.VK_M) ejecutar(Accion.MENU);
+                else if (tecla == KeyEvent.VK_M) ejecutar(Accion.TERMINAR);
                 break;
             case FIN:
                 if (estado.isPendienteDeGuardar()) {

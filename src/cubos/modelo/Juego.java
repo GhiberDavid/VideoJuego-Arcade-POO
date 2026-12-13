@@ -8,25 +8,32 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** Reglas de una partida. No sabe nada de ventanas, teclado ni dibujo. */
 public class Juego {
-    public enum Fase { JUGANDO, ENTRE_OLEADAS, TERMINADO }
+    public enum Fase { JUGANDO, ELIGIENDO_MEJORA, TERMINADO }
 
     public static final double INTERVALO_DISPARO = 0.12;
     public static final double VELOCIDAD_BALA = 900;
-    public static final double DURACION_DESCANSO = 2.0;
+    private static final double APERTURA_ABANICO = 60;
     private static final int INTENTOS_PARA_APARECER = 12;
+    /** Los cubos pueden aparecer en hasta 3 filas por encima de la pantalla y entrar bajando. */
+    private static final int FILAS_DE_ENTRADA = 3;
     private static final int MAX_EVENTOS = 200;
 
+    private final Random azar;
     private final GeneradorOleadas generador;
     private final Nave nave = new Nave();
     private final List<Cubo> cubos = new ArrayList<>();
     private final Deque<Cubo> pendientes = new ArrayDeque<>();
     private final List<Bala> balas = new ArrayList<>();
     private final List<Evento> eventos = new ArrayList<>();
+    private final List<Mejora> opciones = new ArrayList<>();
+    private final Map<Mejora, Integer> niveles = new EnumMap<>(Mejora.class);
 
     private Fase fase = Fase.JUGANDO;
     private int oleada;
@@ -36,16 +43,17 @@ public class Juego {
     private double tiempoCombo;
     private double esperaDisparo;
     private double esperaAparicion;
-    private double descanso;
+    private boolean escudo;
     private int vidaTotalOleada;
     private int vidaRestante;
-    private boolean perdioVidaEnOleada;
+    private boolean golpeadoEnOleada;
 
     public Juego() {
         this(new Random());
     }
 
     public Juego(Random azar) {
+        this.azar = azar;
         this.generador = new GeneradorOleadas(azar);
         iniciarOleada(1);
     }
@@ -61,26 +69,24 @@ public class Juego {
             vidaTotalOleada += cubo.getVida();
         }
         vidaRestante = vidaTotalOleada;
-        esperaAparicion = 0;
-        perdioVidaEnOleada = false;
+        // Tanda inicial: varios cubos de golpe para que la pantalla no empiece vacía.
+        int tanda = GeneradorOleadas.tandaInicial(numero);
+        for (int i = 0; i < tanda && !pendientes.isEmpty() && soltarUno(); i++) {
+            // soltarUno() ya agrega el cubo a la lista
+        }
+        esperaAparicion = GeneradorOleadas.intervalo(numero);
+        golpeadoEnOleada = false;
         fase = Fase.JUGANDO;
         emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 420, "Oleada " + numero);
     }
 
     /** Avanza la partida dt segundos. */
     public void actualizar(double dt) {
-        if (fase == Fase.TERMINADO) {
+        // Mientras se elige una mejora (o si terminó la partida) todo queda quieto.
+        if (fase != Fase.JUGANDO) {
             return;
         }
         nave.actualizar(dt);
-        if (fase == Fase.ENTRE_OLEADAS) {
-            // La nave se puede mover durante el descanso, pero no hay enemigos.
-            descanso -= dt;
-            if (descanso <= 0) {
-                iniciarOleada(oleada + 1);
-            }
-            return;
-        }
 
         tiempoCombo = Math.max(0, tiempoCombo - dt);
         if (tiempoCombo == 0) {
@@ -119,16 +125,32 @@ public class Juego {
         if (esperaAparicion > 0) {
             return;
         }
+        int grupo = generador.tamanoGrupo(oleada);
+        int soltados = 0;
+        while (soltados < grupo && !pendientes.isEmpty() && soltarUno()) {
+            soltados++;
+        }
+        // Si no hubo sitio libre, se vuelve a intentar en el próximo paso.
+        if (soltados > 0) {
+            esperaAparicion = GeneradorOleadas.intervalo(oleada);
+        }
+    }
+
+    /** Intenta poner el siguiente cubo en un lugar libre, empezando por la fila más baja. */
+    private boolean soltarUno() {
         Cubo nuevo = pendientes.peek();
-        for (int intento = 0; intento < INTENTOS_PARA_APARECER; intento++) {
-            nuevo.colocarEnX(generador.xAlAzar());
-            if (!lugarOcupado(nuevo)) {
-                cubos.add(pendientes.poll());
-                esperaAparicion = GeneradorOleadas.intervalo(oleada);
-                return;
+        double distancia = Config.LADO_CUBO + Config.SEPARACION_CUBOS;
+        for (int fila = 0; fila < FILAS_DE_ENTRADA; fila++) {
+            double y = Config.ALTO_MARCADOR - Config.LADO_CUBO / 2 - fila * distancia;
+            for (int intento = 0; intento < INTENTOS_PARA_APARECER; intento++) {
+                nuevo.colocar(generador.xAlAzar(), y);
+                if (!lugarOcupado(nuevo)) {
+                    cubos.add(pendientes.poll());
+                    return true;
+                }
             }
         }
-        // No hubo sitio libre: se vuelve a intentar en el próximo paso.
+        return false;
     }
 
     /** Un lugar está ocupado si hay otro cubo cerca o si la nave está justo debajo. */
@@ -181,9 +203,17 @@ public class Juego {
 
     private void disparar(double dt) {
         esperaDisparo -= dt;
-        if (esperaDisparo <= 0) {
-            esperaDisparo += INTERVALO_DISPARO;
-            balas.add(new Bala(nave.getX(), nave.getY() - 28, VELOCIDAD_BALA, 1));
+        if (esperaDisparo > 0) {
+            return;
+        }
+        esperaDisparo += INTERVALO_DISPARO / Math.pow(1.2, getNivel(Mejora.CADENCIA));
+        int cantidad = 1 + getNivel(Mejora.CANON);
+        int dano = 1 + getNivel(Mejora.POTENCIA);
+        for (int i = 0; i < cantidad; i++) {
+            // Con varios cañones las balas salen en abanico, centradas en la nave.
+            double desvio = i - (cantidad - 1) / 2.0;
+            balas.add(new Bala(nave.getX() + desvio * 10, nave.getY() - 28,
+                    desvio * APERTURA_ABANICO, VELOCIDAD_BALA, dano));
         }
     }
 
@@ -218,7 +248,7 @@ public class Juego {
         for (Cubo cubo : cubos) {
             if (cubo.estaViva() && nave.toca(cubo)) {
                 quitarCubo(cubo);
-                perderVida();
+                recibirGolpe();
                 return; // tras el golpe la nave es invencible: un solo golpe a la vez
             }
         }
@@ -237,7 +267,7 @@ public class Juego {
         }
         // Varios cubos que cruzan en el mismo instante cuentan como un solo golpe.
         if (cruzo) {
-            perderVida();
+            recibirGolpe();
         }
     }
 
@@ -247,29 +277,81 @@ public class Juego {
         emitir(Evento.Tipo.EXPLOSION, cubo.getX(), cubo.getY(), null);
     }
 
-    private void perderVida() {
-        perdioVidaEnOleada = true;
+    /** Un golpe gasta el escudo si lo hay; si no, quita una vida. */
+    private void recibirGolpe() {
+        golpeadoEnOleada = true;
         combo = 0;
-        vidas--;
         nave.recibirGolpe();
         emitir(Evento.Tipo.DANO, nave.getX(), nave.getY(), null);
+        if (escudo) {
+            escudo = false;
+            emitir(Evento.Tipo.TEXTO, nave.getX(), nave.getY() - 60, "¡Escudo roto!");
+            return;
+        }
+        vidas--;
         if (vidas <= 0) {
             vidas = 0;
             fase = Fase.TERMINADO;
         }
     }
 
-    /** El bono solo se gana si no se perdió ninguna vida durante la oleada. */
+    /** El bono solo se gana si no recibiste ningún golpe durante la oleada. */
     private void completarOleada() {
         balas.clear();
-        descanso = DURACION_DESCANSO;
-        fase = Fase.ENTRE_OLEADAS;
-        if (perdioVidaEnOleada) {
-            emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 380, "Oleada terminada");
+        if (golpeadoEnOleada) {
+            emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 640, "Oleada terminada");
         } else {
             puntos += oleada * 100;
-            emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 380, "¡Oleada perfecta! +" + oleada * 100);
+            emitir(Evento.Tipo.TEXTO, Config.ANCHO / 2.0, 640, "¡Oleada perfecta! +" + oleada * 100);
         }
+        opciones.clear();
+        List<Mejora> posibles = new ArrayList<>();
+        for (Mejora mejora : Mejora.values()) {
+            if (mejoraDisponible(mejora)) {
+                posibles.add(mejora);
+            }
+        }
+        Collections.shuffle(posibles, azar);
+        opciones.addAll(posibles.subList(0, Math.min(3, posibles.size())));
+        if (opciones.isEmpty()) {
+            iniciarOleada(oleada + 1); // no queda nada que mejorar
+        } else {
+            fase = Fase.ELIGIENDO_MEJORA;
+        }
+    }
+
+    /** No se ofrece una mejora al máximo, ni algo que no serviría de nada en ese momento. */
+    private boolean mejoraDisponible(Mejora mejora) {
+        switch (mejora) {
+            case ESCUDO:
+                return !escudo;
+            case REPARAR:
+                return vidas < Config.VIDAS_MAXIMAS;
+            default:
+                return getNivel(mejora) < mejora.getNivelMaximo();
+        }
+    }
+
+    /** Aplica la mejora de la posición indicada (0, 1 o 2) y empieza la siguiente oleada. */
+    public void elegirMejora(int indice) {
+        if (fase != Fase.ELIGIENDO_MEJORA || indice < 0 || indice >= opciones.size()) {
+            return;
+        }
+        Mejora mejora = opciones.get(indice);
+        if (mejora == Mejora.ESCUDO) {
+            escudo = true;
+        } else if (mejora == Mejora.REPARAR) {
+            vidas = Math.min(Config.VIDAS_MAXIMAS, vidas + 1);
+        } else {
+            niveles.put(mejora, getNivel(mejora) + 1);
+        }
+        opciones.clear();
+        iniciarOleada(oleada + 1);
+    }
+
+    /** El jugador decide terminar la partida (se conserva el puntaje). */
+    public void abandonar() {
+        fase = Fase.TERMINADO;
     }
 
     private void emitir(Evento.Tipo tipo, double x, double y, String texto) {
@@ -293,6 +375,13 @@ public class Juego {
         return (int) Math.ceil(100.0 * Math.max(0, vidaRestante) / vidaTotalOleada);
     }
 
+    public int getNivel(Mejora mejora) {
+        Integer nivel = niveles.get(mejora);
+        return nivel == null ? 0 : nivel;
+    }
+
+    public List<Mejora> getOpciones() { return Collections.unmodifiableList(opciones); }
+    public boolean tieneEscudo() { return escudo; }
     public int getMultiplicador() { return Math.min(5, 1 + combo / 5); }
     public Fase getFase() { return fase; }
     public Nave getNave() { return nave; }
